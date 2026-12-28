@@ -683,7 +683,7 @@ export const AdminControlPanelModal: React.FC<AdminControlPanelModalProps> = ({
                               : 'bg-slate-900 text-slate-400 border-slate-700'
                           }`}
                         >
-                          {rubro.isAvailableNow ? '● Operativo en Radar' : 'En Roadmap'}
+                          {rubro.isAvailableNow ? '● Operativo en TRACER' : 'En Roadmap'}
                         </span>
                       </div>
 
@@ -715,7 +715,7 @@ export const AdminControlPanelModal: React.FC<AdminControlPanelModalProps> = ({
                   <strong className="text-white block font-bold mb-1">
                     Control de Cobertura Geográfica por Cliente
                   </strong>
-                  En el Radar se visualiza actualmente <strong>Chile</strong> como mercado principal. Cuando se activen nuevos países (Perú y Argentina con sus carteras de inversión), cada cliente sólo verá los países incluidos en su contrato de licencia.
+                  En TRACER se visualiza actualmente <strong>Chile</strong> como mercado principal. Cuando se activen nuevos países (Perú y Argentina con sus carteras de inversión), cada cliente sólo verá los países incluidos en su contrato de licencia.
                 </div>
               </div>
 

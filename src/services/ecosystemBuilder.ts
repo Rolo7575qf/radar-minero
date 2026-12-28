@@ -35,7 +35,7 @@ export function buildEcosystem(
         primaryRole: role,
         supportedRoles: [role],
         website: '',
-        description: 'Empresa detectada en proyectos monitoreados por el Radar. Perfil ampliado pendiente de verificación.',
+        description: 'Empresa detectada en proyectos monitoreados por TRACER. Perfil ampliado pendiente de verificación.',
         participatingProjectsCount: 0,
         relatedProjectIds: [],
         contracts: [],

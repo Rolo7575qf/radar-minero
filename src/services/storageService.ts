@@ -63,6 +63,7 @@ export const storageService = {
       if (!base || !d.isPredefined) return d;
       return {
         ...d,
+        name: base.name,
         description: base.description,
         widgets: d.widgets.map((w) => {
           const bw = base.widgets.find((x) => x.id === w.id);

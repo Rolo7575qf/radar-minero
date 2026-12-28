@@ -26,7 +26,7 @@ export const ProviderProfileModal: React.FC<Props> = ({ isOpen, onClose, current
             </div>
             <h2 className="text-lg font-extrabold text-white mt-1">¿Qué servicios ofreces?</h2>
             <p className="text-xs text-slate-400 mt-1">
-              El Radar mide la compatibilidad de cada proyecto con lo que tú ofreces y reordena tus oportunidades. Este perfil es solo tuyo.
+              TRACER mide la compatibilidad de cada proyecto con lo que tú ofreces y reordena tus oportunidades. Este perfil es solo tuyo.
             </p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">

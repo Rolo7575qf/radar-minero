@@ -315,7 +315,7 @@ export const DashboardBuilderModal: React.FC<DashboardBuilderModalProps> = ({
                           className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:border-amber-400 text-xs"
                         >
                           <option value="amber">Ámbar Minero</option>
-                          <option value="cyan">Cian Radar</option>
+                          <option value="cyan">Cian TRACER</option>
                           <option value="emerald">Esmeralda Oportunidad</option>
                           <option value="rose">Rosa / Crítico</option>
                           <option value="indigo">Índigo Ecosistema</option>

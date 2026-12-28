@@ -3,7 +3,7 @@ import { DashboardConfig } from '../types/dashboard';
 export const defaultDashboards: DashboardConfig[] = [
   {
     id: 'dash-main-executive',
-    name: 'Radar Ejecutivo Minero — LatAm & Chile',
+    name: 'TRACER Ejecutivo Minero — Chile',
     description: 'Tablero consolidado de proyectos, huellas de cada proyecto hasta 3 años atrás, señales recientes y oportunidades comerciales de alta prioridad.',
     isDefault: true,
     isPredefined: true,
@@ -19,7 +19,7 @@ export const defaultDashboards: DashboardConfig[] = [
         width: 'third',
         height: 'sm',
         colorScheme: 'amber',
-        customDescription: 'Total de proyectos en cartera activa (Chile, Perú, Argentina)'
+        customDescription: 'Total de proyectos en cartera activa (Chile)'
       },
       {
         id: 'w-kpi-2',

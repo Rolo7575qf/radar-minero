@@ -75,7 +75,7 @@ export const signalEngine = {
         {
           timestamp: nowIso,
           action: 'Ingesta y procesamiento en motor de señales',
-          userOrEngine: 'Radar Signal Engine v1.0'
+          userOrEngine: 'TRACER Signal Engine v1.0'
         }
       ]
     };

@@ -151,7 +151,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ isOpen, onClose,
               <Sparkles size={12} /> Asistente IA
             </div>
             <h3 className="text-sm font-bold text-slate-100 mt-1 truncate">
-              {briefProject ? `Brief comercial · ${briefProject.name}` : 'Pregunte sobre las fichas de Radar Minero'}
+              {briefProject ? `Brief comercial · ${briefProject.name}` : 'Pregunte sobre las fichas de TRACER'}
             </h3>
             <p className="text-[11px] text-slate-500 mt-0.5">Responde solo con los datos de las fichas. Lo que no está, lo dice.</p>
           </div>

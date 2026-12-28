@@ -387,7 +387,7 @@ export const dossierPdfService = {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Dossier_${project.id}_RadarMinero.html`;
+      a.download = `Dossier_${project.id}_TRACER.html`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -551,7 +551,7 @@ export const dossierPdfService = {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Oportunidad_${opp.id}_RadarMinero.html`;
+      a.download = `Oportunidad_${opp.id}_TRACER.html`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

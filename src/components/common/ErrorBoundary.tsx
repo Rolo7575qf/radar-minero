@@ -23,7 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Radar Minero - Uncaught Exception:', error, errorInfo);
+    console.error('TRACER - Uncaught Exception:', error, errorInfo);
     this.setState({ error, errorInfo });
   }
 
@@ -52,7 +52,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
             <div className="space-y-2">
               <h1 className="text-xl font-bold tracking-tight text-white">
-                Interrupción en Radar Minero
+                Interrupción en TRACER
               </h1>
               <p className="text-xs text-slate-400 leading-relaxed">
                 Se detectó una inconsistencia de datos o caché local desactualizado al inicializar la plataforma.
