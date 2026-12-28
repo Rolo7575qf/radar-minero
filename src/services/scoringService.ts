@@ -48,6 +48,9 @@ export function calculateOpportunityScore(
   } else if (stage.includes('Decisión de inversión') || stage.includes('Ingeniería básica') || stage.includes('Permisos')) {
     rawMaturity = 85;
     maturityExplanation = 'Alta madurez: permisos o ingeniería básica en curso, requerimientos técnicos maduros.';
+  } else if (stage.includes('Expansión')) {
+    rawMaturity = 85;
+    maturityExplanation = 'Alta madurez: expansión o modificación de una faena existente, con operación en marcha y requerimientos técnicos conocidos.';
   } else if (stage.includes('Factibilidad') || stage.includes('Prefactibilidad')) {
     rawMaturity = 65;
     maturityExplanation = 'Madurez intermedia: estudios de viabilidad activos para licitaciones tempranas.';
