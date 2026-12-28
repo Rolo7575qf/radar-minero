@@ -69,6 +69,21 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
 
   const { scoring } = opportunity;
 
+  // La auditoría se anota al inicio de potentialNeed: "[Auditoría AAAA-MM-DD: resultado - motivo] ..."
+  const auditMatch = String(opportunity.potentialNeed || '').match(
+    /^\[Auditoría (\d{4}-\d{2}-\d{2}): (CONTRADICHO|parcial|sin verificar) - ([^\]]+)\]/
+  );
+  const auditStyles = {
+    'CONTRADICHO': { label: 'Contradicha por las fuentes', box: 'border-rose-500/50 bg-rose-500/10', text: 'text-rose-300' },
+    'parcial': { label: 'Respaldo parcial', box: 'border-amber-400/50 bg-amber-400/10', text: 'text-amber-300' },
+    'sin verificar': { label: 'Sin verificar', box: 'border-slate-700 bg-slate-900', text: 'text-slate-200' },
+  };
+  const audit = auditMatch && {
+    date: auditMatch[1],
+    reason: auditMatch[3].charAt(0).toUpperCase() + auditMatch[3].slice(1),
+    ...auditStyles[auditMatch[2] as keyof typeof auditStyles],
+  };
+
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
       <div className="bg-slate-950 border border-slate-800 rounded-[16px] w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
@@ -113,6 +128,18 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
 
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-6">
+          {audit && (
+            <div className={`p-4 rounded-xl border flex items-start gap-3 ${audit.box}`}>
+              <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${audit.text}`} />
+              <div>
+                <span className={`ic-eyebrow text-[10px] block ${audit.text}`}>
+                  Auditoría {formatDateEs(audit.date)} · {audit.label}
+                </span>
+                <p className="text-xs text-slate-200 mt-1 leading-relaxed">{audit.reason}.</p>
+              </div>
+            </div>
+          )}
+
           {/* Seguimiento comercial del cliente */}
           {onUpdate && (
             <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
