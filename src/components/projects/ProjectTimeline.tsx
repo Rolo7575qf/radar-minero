@@ -1,4 +1,4 @@
-import React, { useMemo, useState, ReactNode } from 'react';
+import React, { useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { SectionHeader } from '../common/SectionHeader';
 import { MiningProject, ProjectHistoryEntry } from '../../types/project';
 import { CommercialOpportunity } from '../../types/opportunity';
@@ -9,6 +9,9 @@ interface ProjectTimelineProps {
   opportunities: CommercialOpportunity[];
   onSelectProject: (project: MiningProject) => void;
   viewToggle?: ReactNode;
+  /** Versión para la página principal: sin encabezado, más angosta y con un máximo de filas. */
+  compact?: boolean;
+  maxRows?: number;
 }
 
 type Span = 36 | 60;
@@ -32,7 +35,7 @@ const fmt = (d: Date) => d.toLocaleDateString('es-CL', { day: '2-digit', month: 
  * Línea de tiempo de huellas: cada proyecto es una fila, cada hito del historial es un punto.
  * La ventana por defecto cubre 3 años hacia atrás y 18 meses hacia adelante (fecha objetivo de RFQ).
  */
-export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, opportunities, onSelectProject, viewToggle }) => {
+export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, opportunities, onSelectProject, viewToggle, compact = false, maxRows }) => {
   const [span, setSpan] = useState<Span>(36);
   const [active, setActive] = useState<{ project: MiningProject; entry: ProjectHistoryEntry } | null>(null);
 
@@ -82,12 +85,26 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, oppo
   }, [start, end]);
 
   const todayLeft = pos(now);
+  // Si un año cae pegado a "hoy", cada etiqueta se escribe hacia su lado para que no se encimen
+  const LABEL_GAP = compact ? 8 : 5;
+  const yearJustAfterToday = ticks.some((t) => t.left >= todayLeft && t.left - todayLeft < LABEL_GAP);
+  const yearJustBeforeToday = (left: number) => left < todayLeft && todayLeft - left < LABEL_GAP;
+
+  // En pantallas angostas la versión compacta abre en el tramo reciente (hoy y próximas RFQ), no en el más antiguo
+  const scroller = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (compact && scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, [compact]);
+
+  const visibleRows = maxRows ? rows.slice(0, maxRows) : rows;
+  const stickyName = compact ? 'max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-slate-950' : '';
+  const gridCols = compact ? 'grid-cols-[120px_1fr] sm:grid-cols-[190px_1fr]' : 'grid-cols-[220px_1fr]';
 
   const totalEvents = rows.reduce((t, r) => t + r.total, 0);
 
   return (
-    <div className="space-y-6">
-      <SectionHeader
+    <div className={compact ? 'space-y-4' : 'space-y-6'}>
+      {!compact && <SectionHeader
         eyebrow="Huella a 3 años"
         title="Línea de tiempo de proyectos"
         description="Cada punto es un hito registrado con fuente y fecha: ingresos al SEIA, anuncios, aprobaciones y señales de foros."
@@ -95,7 +112,7 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, oppo
           { value: rows.length, label: 'Proyectos con huella' },
           { value: totalEvents, label: 'Hitos' },
         ]}
-      />
+      />}
 
       {viewToggle}
 
@@ -103,7 +120,9 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, oppo
         <div className="flex items-center gap-2 text-xs text-slate-400">
           <Clock className="w-4 h-4 text-cyan-400" />
           <span>
-            {rows.length} proyectos con huella · cada punto es un hito registrado (no se sobrescribe)
+            {compact && visibleRows.length < rows.length
+              ? `${visibleRows.length} proyectos con más hitos, de ${rows.length} con huella · cada punto es un hito registrado`
+              : `${rows.length} proyectos con huella · cada punto es un hito registrado (no se sobrescribe)`}
           </span>
         </div>
         <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-900 border border-slate-800">
@@ -128,41 +147,41 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, oppo
         <span className="flex items-center gap-1.5"><Diamond className="w-3 h-3 text-violet-400" /> Fecha objetivo de RFQ (estimada)</span>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-950/70 overflow-x-auto">
-        <div className="min-w-[860px]">
+      <div ref={scroller} className="rounded-2xl border border-slate-800 bg-slate-950/70 overflow-x-auto">
+        <div className={compact ? 'min-w-[460px] sm:min-w-[560px]' : 'min-w-[860px]'}>
           {/* Eje */}
-          <div className="grid grid-cols-[220px_1fr] border-b border-slate-800">
-            <div className="px-4 py-2 text-[10px] uppercase tracking-wider text-slate-500">Proyecto</div>
+          <div className={`grid ${gridCols} border-b border-slate-800`}>
+            <div className={`px-4 py-2 text-[10px] uppercase tracking-wider text-slate-500 ${stickyName}`}>Proyecto</div>
             <div className="relative h-8">
               {ticks.map((t) => (
                 <div key={t.label} className="absolute top-0 bottom-0 border-l border-slate-800" style={{ left: `${t.left}%` }}>
-                  <span className="absolute top-2 left-1.5 text-[10px] font-mono text-slate-400">{t.label}</span>
+                  <span className={`absolute top-2 text-[10px] font-mono text-slate-400 ${yearJustBeforeToday(t.left) ? 'right-1.5' : 'left-1.5'}`}>{t.label}</span>
                 </div>
               ))}
               <div className="absolute top-0 bottom-0 border-l border-cyan-500/70" style={{ left: `${todayLeft}%` }}>
-                <span className="absolute top-2 left-1.5 text-[10px] font-semibold text-cyan-400">hoy</span>
+                <span className={`absolute top-2 text-[10px] font-semibold text-cyan-400 ${yearJustAfterToday ? 'right-1.5' : 'left-1.5'}`}>hoy</span>
               </div>
             </div>
           </div>
 
-          {rows.map(({ p, inWindow, before }) => {
+          {visibleRows.map(({ p, inWindow, before }) => {
             const rfq = rfqByProject.get(p.id);
             return (
-              <div key={p.id} className="grid grid-cols-[220px_1fr] border-b border-slate-900 hover:bg-slate-900/40">
+              <div key={p.id} className={`grid ${gridCols} border-b border-slate-900 hover:bg-slate-900/40`}>
                 <button
                   onClick={() => onSelectProject(p)}
-                  className="text-left px-4 py-3 min-w-0"
+                  className={`text-left px-4 min-w-0 ${compact ? 'py-2' : 'py-3'} ${stickyName}`}
                   title="Abrir ficha del proyecto"
                 >
                   <div className="text-xs font-semibold text-slate-100 truncate">{p.name}</div>
                   <div className="text-[10px] text-slate-500 truncate">
                     {p.ownerCompany} · US${(p.capexEstimatedMillionsUSD || 0).toLocaleString('es-CL')}M
                   </div>
-                  {before > 0 && (
+                  {!compact && before > 0 && (
                     <div className="text-[10px] text-slate-500 mt-0.5">◀ {before} hito{before > 1 ? 's' : ''} anterior{before > 1 ? 'es' : ''}</div>
                   )}
                 </button>
-                <div className="relative h-14">
+                <div className={`relative ${compact ? 'h-12' : 'h-14'}`}>
                   {ticks.map((t) => (
                     <div key={t.label} className="absolute top-0 bottom-0 border-l border-slate-900" style={{ left: `${t.left}%` }} />
                   ))}
@@ -197,7 +216,7 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, oppo
       </div>
 
       {/* Detalle del hito seleccionado */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 min-h-[110px]">
+      <div className={`rounded-2xl border border-slate-800 bg-slate-950/70 p-4 ${compact ? 'min-h-[92px]' : 'min-h-[110px]'}`}>
         {active ? (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -215,8 +234,8 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({ projects, oppo
                 </span>
               </div>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">{active.entry.changeDescription}</p>
-            {active.entry.commercialInterpretation && (
+            <p className={`text-xs text-slate-300 leading-relaxed ${compact ? 'line-clamp-2' : ''}`}>{active.entry.changeDescription}</p>
+            {!compact && active.entry.commercialInterpretation && (
               <p className="text-[11px] text-slate-400">
                 <strong className="text-amber-400">Lectura comercial:</strong> {active.entry.commercialInterpretation}
               </p>

@@ -8,6 +8,7 @@ import { LicenseGate } from './components/brand/LicenseGate';
 import { AccountModal } from './components/account/AccountModal';
 import { ClientBrand, ClientLogo } from './components/brand/ICSeal';
 import { ArrowRight, Briefcase } from 'lucide-react';
+import { CoverageOverview } from './components/dashboard/CoverageOverview';
 import { DashboardView } from './components/dashboard/DashboardView';
 import { DashboardBuilderModal } from './components/dashboard/DashboardBuilderModal';
 import { SignalFeed } from './components/signals/SignalFeed';
@@ -220,7 +221,8 @@ export const App: React.FC = () => {
   }, []);
 
   // Filter projects/signals by global search or country
-  const filteredProjectsByCountry = projects.filter((p) => {
+  // Memorizado: si la lista cambiara en cada render, el mapa se redibujaría y perdería el zoom del usuario
+  const filteredProjectsByCountry = useMemo(() => projects.filter((p) => {
     const matchesCountry = selectedCountry === 'Todos' || p.country === selectedCountry;
     const q = (searchQuery || '').toLowerCase();
     const matchesQuery = !q ||
@@ -229,7 +231,7 @@ export const App: React.FC = () => {
       String(p.mainMineral || '').toLowerCase().includes(q) ||
       String(p.region || '').toLowerCase().includes(q);
     return matchesCountry && matchesQuery;
-  });
+  }), [projects, selectedCountry, searchQuery]);
 
   const filteredSignalsByCountry = signals.filter((s) => {
     const matchesCountry = selectedCountry === 'Todos' || s.country === selectedCountry;
@@ -241,7 +243,7 @@ export const App: React.FC = () => {
     return matchesCountry && matchesQuery;
   });
 
-  const filteredOpportunitiesByCountry = opportunities.filter((o) => {
+  const filteredOpportunitiesByCountry = useMemo(() => opportunities.filter((o) => {
     const matchesCountry = selectedCountry === 'Todos' || o.country === selectedCountry;
     const q = (searchQuery || '').toLowerCase();
     const matchesQuery = !q ||
@@ -249,7 +251,7 @@ export const App: React.FC = () => {
       String(o.targetCompany || '').toLowerCase().includes(q) ||
       String(o.relatedProjectName || '').toLowerCase().includes(q);
     return matchesCountry && matchesQuery;
-  });
+  }), [opportunities, selectedCountry, searchQuery]);
 
   // Handlers for Dashboard Builder
   const handleSaveDashboard = (updated: DashboardConfig) => {
@@ -497,6 +499,19 @@ export const App: React.FC = () => {
                 )}
               </div>
             </section>
+          )}
+
+          {activeTab === 'dashboard' && (
+            <CoverageOverview
+              projects={filteredProjectsByCountry}
+              opportunities={filteredOpportunitiesByCountry}
+              onSelectProject={setSelectedProject}
+              onOpenView={(view) => {
+                setProjectsView(view);
+                setActiveTab('projects');
+                window.scrollTo({ top: 0 });
+              }}
+            />
           )}
 
           {activeTab === 'dashboard' && (

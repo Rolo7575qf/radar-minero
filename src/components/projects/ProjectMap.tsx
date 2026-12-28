@@ -9,6 +9,8 @@ interface ProjectMapProps {
   projects: MiningProject[];
   onSelectProject: (project: MiningProject) => void;
   viewToggle?: ReactNode;
+  /** Versión para la página principal: sin encabezado y sin capturar la rueda del mouse al bajar por la página. */
+  compact?: boolean;
 }
 
 // Etapas agrupadas por momento comercial
@@ -45,7 +47,7 @@ function spread(projects: MiningProject[]): Map<string, [number, number]> {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
-export const ProjectMap: React.FC<ProjectMapProps> = ({ projects, onSelectProject, viewToggle }) => {
+export const ProjectMap: React.FC<ProjectMapProps> = ({ projects, onSelectProject, viewToggle, compact = false }) => {
   const el = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -81,7 +83,7 @@ export const ProjectMap: React.FC<ProjectMapProps> = ({ projects, onSelectProjec
 
   useEffect(() => {
     if (!el.current || mapRef.current) return;
-    const map = L.map(el.current, { zoomControl: true, scrollWheelZoom: true }).setView([-26.5, -69.8], 5);
+    const map = L.map(el.current, { zoomControl: true, scrollWheelZoom: !compact }).setView([-26.5, -69.8], 5);
     const initialTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 12,
@@ -93,11 +95,15 @@ export const ProjectMap: React.FC<ProjectMapProps> = ({ projects, onSelectProjec
     if (tiles) tiles.style.filter = 'invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.5)';
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    // El contenedor cambia de ancho sin que cambie la ventana (p. ej. al plegar el menú lateral)
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(el.current);
     return () => {
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -144,8 +150,8 @@ export const ProjectMap: React.FC<ProjectMapProps> = ({ projects, onSelectProjec
   }, [projects, positions, onSelectProject]);
 
   return (
-    <div className="space-y-6">
-      <SectionHeader
+    <div className={compact ? 'h-full flex flex-col gap-4' : 'space-y-6'}>
+      {!compact && <SectionHeader
         eyebrow="Mapa de cartera"
         title="Proyectos en el territorio"
         description="Cada punto es un proyecto: el color indica el momento comercial y el tamaño, la inversión declarada."
@@ -153,7 +159,7 @@ export const ProjectMap: React.FC<ProjectMapProps> = ({ projects, onSelectProjec
           { value: projects.length, label: 'Proyectos' },
           { value: projects.length - approxCount, label: 'Con ubicación del sitio' },
         ]}
-      />
+      />}
 
       {viewToggle}
 
@@ -191,8 +197,8 @@ export const ProjectMap: React.FC<ProjectMapProps> = ({ projects, onSelectProjec
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 overflow-hidden relative z-0 isolate">
-        <div ref={el} style={{ height: 560, width: '100%', background: '#0b1220' }} />
+      <div className={`rounded-2xl border border-slate-800 overflow-hidden relative z-0 isolate ${compact ? 'flex-1 flex' : ''}`}>
+        <div ref={el} style={{ ...(compact ? { minHeight: 460 } : { height: 560 }), width: '100%', background: '#0b1220' }} />
       </div>
     </div>
   );
