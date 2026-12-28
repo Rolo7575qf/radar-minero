@@ -15,6 +15,12 @@ import {
   PlusCircle
 } from 'lucide-react';
 
+// Orden de las relevancias que existen en los datos cargados
+const RELEVANCE_ORDER = ['Crítica', 'Máxima', 'Alta', 'Media', 'Baja', 'Informativa'];
+
+// "SEIA (Excel oficial) + DF" y "SEA / SEIA" son la misma fuente para quien filtra
+const sourceGroup = (source: string) => (/^(SEA|SEIA)\b/.test(source || '') ? 'SEA / SEIA' : source);
+
 interface SignalFeedProps {
   signals: EarlySignal[];
   onSelectSignal: (signal: EarlySignal) => void;
@@ -43,11 +49,13 @@ export const SignalFeed: React.FC<SignalFeedProps> = ({
     'Sectorial',
   ];
 
-  const SOURCES = ['Todas', 'SEA / SEIA', 'COCHILCO', 'CMF', 'SERNAGEOMIN', 'SEDAR+', 'Corporativo / Prensa'];
+  // Las opciones salen de las señales cargadas: así no hay filtros vacíos ni valores que no se puedan elegir
+  const SOURCES = ['Todas', ...[...new Set(signals.map((s) => sourceGroup(s.originalSource)).filter(Boolean))].sort()];
+  const RELEVANCES = RELEVANCE_ORDER.filter((r) => signals.some((s) => String(s.relevance) === r));
 
   const filteredSignals = signals.filter((s) => {
     const matchesCat = selectedCategory === 'Todas' || s.category === selectedCategory;
-    const matchesSrc = selectedSource === 'Todas' || s.originalSource === selectedSource;
+    const matchesSrc = selectedSource === 'Todas' || sourceGroup(s.originalSource) === selectedSource;
     const matchesRel = selectedRelevance === 'Todas' || s.relevance === selectedRelevance;
     const q = (searchTerm || '').toLowerCase();
     const matchesSearch =
@@ -135,9 +143,9 @@ export const SignalFeed: React.FC<SignalFeedProps> = ({
               className="bg-slate-950 border border-slate-700 rounded-[6px] px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
             >
               <option value="Todas">Todas</option>
-              <option value="Crítica">Crítica</option>
-              <option value="Alta">Alta</option>
-              <option value="Media">Media</option>
+              {RELEVANCES.map((r) => (
+                <option key={r} value={r}>{r}</option>
+              ))}
             </select>
           </div>
         </div>

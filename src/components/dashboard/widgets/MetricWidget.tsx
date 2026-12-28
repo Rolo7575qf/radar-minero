@@ -38,7 +38,7 @@ export const MetricWidget: React.FC<MetricWidgetProps> = ({
     const recent = signals.filter(sg => within30(sg.publishedDate));
     displayValue = recent.length;
     subtitle = 'Señales publicadas en fuentes oficiales y prensa en los últimos 30 días (la huella histórica llega a 3 años)';
-    chipText = `${recent.filter(sg => sg.relevance === 'Crítica' || sg.relevance === 'Alta').length} de relevancia alta o crítica`;
+    chipText = `${recent.filter(sg => ['Crítica', 'Máxima', 'Alta'].includes(sg.relevance)).length} de relevancia alta o crítica`;
     Icon = Radio;
   } else if (widget.metric === 'opportunity_count') {
     const highPriorities = opportunities.filter(o => o.priority === 'Máxima' || o.priority === 'Alta');
