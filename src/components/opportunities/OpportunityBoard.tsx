@@ -36,7 +36,7 @@ export const OpportunityBoard: React.FC<OpportunityBoardProps> = ({
   onOpenScoringConfig,
   onOpenProject,
 }) => {
-  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
+  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPriority, setSelectedPriority] = useState<string>('Todas');
   const [groupBy, setGroupBy] = useState<'priority' | 'stage'>('priority');
@@ -109,7 +109,7 @@ export const OpportunityBoard: React.FC<OpportunityBoardProps> = ({
         actions={
           <div className="flex items-center gap-2">
             <div className="flex items-center bg-slate-950 border border-slate-800 rounded-[6px] p-0.5 text-[11px]">
-              {([['kanban', 'Tablero', Kanban], ['list', 'Lista', List]] as const).map(([m, label, Icon]) => (
+              {([['list', 'Lista', List], ['kanban', 'Tablero', Kanban]] as const).map(([m, label, Icon]) => (
                 <button
                   key={m}
                   onClick={() => setViewMode(m)}
