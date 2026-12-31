@@ -397,10 +397,10 @@ function readCookie(request, name) {
   }
   return null;
 }
-async function makeSessionCookie(env, email) {
-  const payload = bytesToB64url(authEnc.encode(JSON.stringify({ e: email, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_S })));
+async function makeSessionCookie(env, email, ttl = SESSION_TTL_S) {
+  const payload = bytesToB64url(authEnc.encode(JSON.stringify({ e: email, exp: Math.floor(Date.now() / 1000) + ttl })));
   const sig = await crypto.subtle.sign("HMAC", await hmacKey(env.SESSION_SECRET), authEnc.encode(payload));
-  return SESSION_COOKIE + "=" + payload + "." + bytesToB64url(sig) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_TTL_S;
+  return SESSION_COOKIE + "=" + payload + "." + bytesToB64url(sig) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + ttl;
 }
 var clearSessionCookie = () => SESSION_COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
 async function sessionUser(request, env) {
@@ -451,6 +451,44 @@ async function sendLoginCode(env, email, code) {
     }),
   });
   if (!r.ok) throw new Error("resend_" + r.status);
+}
+
+// Entrada directa desde el panel central de IC. El panel entrega un pase de un solo uso (60 s) en un formulario;
+// aquí se canjea por el correo y se aplican los mismos permisos de siempre. No crea cuentas ni usa cupos de licencia.
+// Si algo no calza, se muestra el ingreso normal con código.
+const PANEL_IC = "https://panel.inteligenciaconectada.com";
+const PANEL_TTL_S = 12 * 3600;
+async function enterFromPanel(request, env) {
+  const go = () => new Response(null, { status: 303, headers: { Location: "/", "Cache-Control": "no-store" } });
+  // Quien ya entró va directo al resumen, sin la portada de bienvenida (misma marca que deja el botón "Ingresar a TRACER").
+  const enter = (cookie) => {
+    const nonce = crypto.randomUUID();
+    return new Response(`<!doctype html><meta charset="utf-8"><title>TRACER</title><meta http-equiv="refresh" content="2;url=/"><style nonce="${nonce}">body{background:#0a0a0a}</style><script nonce="${nonce}">try{sessionStorage.setItem("radar_curtain_seen","1")}catch{}location.replace("/")</script>`, {
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'`, ...(cookie ? { "Set-Cookie": cookie } : {}) }
+    });
+  };
+  const panel = env.PANEL_IC || PANEL_IC;
+  if (request.method !== "POST" || !env.SESSION_SECRET || request.headers.get("Origin") !== panel) return go();
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  try {
+    if (await authCount(env, "ip", ip, "panel_fail", 3600e3) >= AUTH_FAIL_PER_IP_HOUR) return go();
+    const pase = String((await request.formData()).get("pase") || "");
+    if (!/^[0-9a-f]{64}$/.test(pase)) return go();
+    const r = await fetch(panel + "/api/pase", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pase, plataforma: "tracer" }) });
+    const email = r.ok ? String((await r.json()).email || "").trim().toLowerCase() : "";
+    if (!email) { await authLog(env, null, ip, "panel_fail"); return go(); }
+    if (!isAdminEmail(email)) {
+      if ((await resolveAccess(env, email)).denied) { await authLog(env, email, ip, "panel_sin_licencia"); return go(); }
+      const lic = await findLicense(env, email);
+      const known = await env.DB.prepare("UPDATE license_users SET last_seen = CURRENT_TIMESTAMP WHERE license_id = ? AND email = ? RETURNING 1 x").bind(lic.id, email).first();
+      if (!known) { await authLog(env, email, ip, "panel_primera_vez"); return go(); }
+    }
+    if (await sessionUser(request, env) === email) return enter();
+    await authLog(env, email, ip, "login_panel");
+    return enter(await makeSessionCookie(env, email, PANEL_TTL_S));
+  } catch {
+    return go();
+  }
 }
 
 async function handleAuth(request, env, url) {
@@ -558,6 +596,7 @@ var worker_default = {
     }
 
     // --- Login propio (público: ahí se obtiene la sesión) ---
+    if (url.pathname === "/api/auth/panel") return enterFromPanel(request, env);
     if (url.pathname.startsWith("/api/auth/")) return handleAuth(request, env, url);
 
     // --- Control de acceso a toda la API ---
